@@ -18,6 +18,7 @@
     <name>PayLedger Microservices Parent</name>
 
     <modules>
+        <module>common-security</module>
     </modules>
 
     <properties>
