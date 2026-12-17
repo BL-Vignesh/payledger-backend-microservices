@@ -23,6 +23,7 @@
         <module>config-server</module>
         <module>api-gateway</module>
         <module>user-kyc-service</module>
+        <module>dashboard-service</module>
     </modules>
 
     <properties>
