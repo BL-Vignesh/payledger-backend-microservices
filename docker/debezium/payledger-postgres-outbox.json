@@ -1,0 +1,17 @@
+{
+  "name": "payledger-postgres-outbox-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "root",
+    "database.dbname": "payledger",
+    "topic.prefix": "payledger.cdc",
+    "plugin.name": "pgoutput",
+    "schema.include.list": "payledger",
+    "table.include.list": "payledger.outbox_event,payledger.transfer,payledger.kyc_submission",
+    "slot.name": "payledger_outbox_slot",
+    "publication.name": "payledger_outbox_pub"
+  }
+}
