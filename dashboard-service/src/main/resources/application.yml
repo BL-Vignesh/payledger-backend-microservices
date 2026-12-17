@@ -1,0 +1,43 @@
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: dashboard-service
+  config:
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:configserver:${CONFIG_SERVER_URI:http://localhost:8888}"
+  cloud:
+    config:
+      fail-fast: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/payledger}
+    username: ${DB_USERNAME:payledger_owner}
+    password: ${DB_PASSWORD:payledger_owner_pw}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-init-sql: SET search_path TO payledger, public
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: payledger
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: false
+
+app:
+  razorpay:
+    base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com/v1}
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  statements:
+    storage-dir: ${STATEMENT_STORAGE_DIR:./data/statements}
+    max-range-days: ${STATEMENT_MAX_RANGE_DAYS:365}
+  mail:
+    expose-test-otp: ${MAIL_EXPOSE_TEST_OTP:false}
