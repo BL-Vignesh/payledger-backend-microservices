@@ -1,0 +1,7 @@
+# Service-specific centralized config for user-kyc-service
+spring:
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000
+      key-prefix: "payledger:user-kyc:"

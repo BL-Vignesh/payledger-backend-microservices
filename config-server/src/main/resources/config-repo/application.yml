@@ -1,0 +1,56 @@
+# Shared defaults served by Config Server to all PayLedger microservices
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+spring:
+  jackson:
+    time-zone: UTC
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:change-me-redis}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.bridgelabz.payledger.*"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+
+app:
+  security:
+    keycloak:
+      customer-issuer: ${KEYCLOAK_CUSTOMER_ISSUER:http://localhost:8180/realms/payledger-customer}
+      staff-issuer: ${KEYCLOAK_STAFF_ISSUER:http://localhost:8180/realms/payledger-staff}
+      audience: ${KEYCLOAK_API_AUDIENCE:payledger-api}
+      admin:
+        server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8180}
+        customer-realm: ${KEYCLOAK_CUSTOMER_REALM:payledger-customer}
+        staff-realm: ${KEYCLOAK_STAFF_REALM:payledger-staff}
+        client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:payledger-backend-admin}
+        client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
