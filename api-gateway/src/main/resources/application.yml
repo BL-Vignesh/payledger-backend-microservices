@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
 
 spring:
   application:
@@ -16,11 +16,12 @@ spring:
             locator:
               enabled: true
               lower-case-service-id: true
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin, RETAIN_UNIQUE
           globalcors:
             cors-configurations:
               '[/**]':
-                allowedOrigins:
-                  - "${CORS_ALLOWED_ORIGIN:http://localhost:5173}"
+                allowedOriginPatterns: "${CORS_ALLOWED_ORIGIN:http://localhost:5173}"
                 allowedMethods:
                   - GET
                   - POST
@@ -42,13 +43,13 @@ spring:
                 - SetStatus=403
 
             - id: user-kyc-service-routes
-              uri: lb://user-kyc-service
+              uri: ${USER_KYC_SERVICE_URI:lb://user-kyc-service}
               order: 0
               predicates:
                 - Path=/api/v1/auth/**,/api/v1/wallet/kyc,/api/v1/wallet/kyc/**,/api/v1/wallet/verification,/api/v1/wallet/verification/**,/api/v1/ops/kyc,/api/v1/ops/kyc/**,/api/v1/public/mail/**
 
             - id: user-kyc-openapi
-              uri: lb://user-kyc-service
+              uri: ${USER_KYC_SERVICE_URI:lb://user-kyc-service}
               order: 1
               predicates:
                 - Path=/v3/api-docs/user-kyc-service
@@ -56,13 +57,13 @@ spring:
                 - RewritePath=/v3/api-docs/user-kyc-service,/v3/api-docs
 
             - id: dashboard-service-routes
-              uri: lb://dashboard-service
+              uri: ${DASHBOARD_SERVICE_URI:lb://dashboard-service}
               order: 10
               predicates:
                 - Path=/api/v1/wallet,/api/v1/wallet/transactions,/api/v1/wallet/topup,/api/v1/wallet/pin,/api/v1/wallet/pin/**,/api/v1/payments/**,/api/v1/webhooks/razorpay,/api/v1/transfers/**,/api/v1/merchants,/api/v1/merchants/**,/api/v1/statements,/api/v1/statements/**,/api/v1/ledger/**
 
             - id: dashboard-openapi
-              uri: lb://dashboard-service
+              uri: ${DASHBOARD_SERVICE_URI:lb://dashboard-service}
               order: 11
               predicates:
                 - Path=/v3/api-docs/dashboard-service
@@ -80,6 +81,7 @@ springdoc:
 
 eureka:
   client:
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
     service-url:
       defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
   instance:

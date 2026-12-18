@@ -18,6 +18,12 @@ CREATE TABLE IF NOT EXISTS pin_otp_challenge (
 CREATE INDEX IF NOT EXISTS ix_pin_otp_challenge_lookup
     ON pin_otp_challenge (user_id, purpose, created_at DESC);
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON pin_otp_challenge TO payledger_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA payledger TO payledger_app;
-GRANT SELECT ON pin_otp_challenge TO payledger_readonly;
+DO $$
+BEGIN
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON pin_otp_challenge TO payledger_app';
+    EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA payledger TO payledger_app';
+    EXECUTE 'GRANT SELECT ON pin_otp_challenge TO payledger_readonly';
+EXCEPTION
+    WHEN insufficient_privilege OR undefined_object THEN
+        RAISE NOTICE 'Skipping V5 role grants: %', SQLERRM;
+END $$;

@@ -19,6 +19,9 @@ import com.bridgelabz.payledger.repository.ProfileKycRepository;
 import com.bridgelabz.payledger.repository.ProfileKycRepository.KycSubmissionRow;
 import com.bridgelabz.payledger.repository.ProfileKycRepository.OtpChallengeRow;
 import com.bridgelabz.payledger.security.CurrentUser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -38,6 +41,7 @@ import java.util.regex.Pattern;
 @Service
 public class ProfileKycService {
 
+    private static final Logger log = LoggerFactory.getLogger(ProfileKycService.class);
     private static final Pattern AADHAAR_PATTERN = Pattern.compile("^[2-9]\\d{11}$");
     private static final Pattern PAN_PATTERN = Pattern.compile("^[A-Z]{5}[0-9]{4}[A-Z]$");
     private static final Pattern MOBILE_PATTERN = Pattern.compile("^[6-9]\\d{9}$");
@@ -80,6 +84,9 @@ public class ProfileKycService {
     private final KeycloakAdminService keycloakAdminService;
     private final OtpSmsService otpSmsService;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+
+    @Value("${app.kafka.enabled:true}")
+    private boolean kafkaEnabled = true;
 
     public ProfileKycService(
             UserResolverService userResolverService,
@@ -364,9 +371,13 @@ public class ProfileKycService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "KYC submission not found."));
 
         profileKycRepository.updateUserKycStatusAndTier(userId, targetStatus, tierCode);
-        if ("APPROVED".equals(targetStatus)) {
-            kafkaTemplate.send("payledger.kyc-events", String.valueOf(userId),
-                    new KycApprovedEvent(userId, null, tierCode, targetStatus, submissionId, Instant.now()));
+        if ("APPROVED".equals(targetStatus) && kafkaEnabled) {
+            try {
+                kafkaTemplate.send("payledger.kyc-events", String.valueOf(userId),
+                        new KycApprovedEvent(userId, null, tierCode, targetStatus, submissionId, Instant.now()));
+            } catch (Exception ex) {
+                log.warn("Failed to publish KYC approval event for userId={}: {}", userId, ex.getMessage());
+            }
         }
     }
 

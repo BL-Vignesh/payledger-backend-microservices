@@ -904,14 +904,17 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'payledger_readonly') THEN
         CREATE ROLE payledger_readonly NOLOGIN;
     END IF;
+
+    EXECUTE 'GRANT USAGE ON SCHEMA payledger TO payledger_app, payledger_readonly';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA payledger TO payledger_app';
+    EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA payledger TO payledger_app';
+
+    -- Ledger protection (second layer behind the triggers)
+    EXECUTE 'REVOKE UPDATE, DELETE, TRUNCATE ON journal_entry, posting, audit_log FROM payledger_app';
+    EXECUTE 'REVOKE DELETE ON account, balance_snapshot, hold, adjustment FROM payledger_app';
+
+    EXECUTE 'GRANT SELECT ON ALL TABLES IN SCHEMA payledger TO payledger_readonly';
+EXCEPTION
+    WHEN insufficient_privilege OR undefined_object THEN
+        RAISE NOTICE 'Skipping role/grant setup (requires CREATEROLE privileges): %', SQLERRM;
 END $$;
-
-GRANT USAGE ON SCHEMA payledger TO payledger_app, payledger_readonly;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA payledger TO payledger_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA payledger TO payledger_app;
-
--- Ledger protection (second layer behind the triggers)
-REVOKE UPDATE, DELETE, TRUNCATE ON journal_entry, posting, audit_log FROM payledger_app;
-REVOKE DELETE ON account, balance_snapshot, hold, adjustment FROM payledger_app;
-
-GRANT SELECT ON ALL TABLES IN SCHEMA payledger TO payledger_readonly;
