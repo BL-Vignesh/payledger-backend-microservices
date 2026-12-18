@@ -1,0 +1,173 @@
+# Render Blueprint for PayLedger Microservices (Free Tier)
+# Docs: https://render.com/docs/blueprint-spec
+
+databases:
+  - name: payledger-db
+    databaseName: payledger
+    user: payledger_owner
+    plan: free
+
+services:
+  - type: keyvalue
+    name: payledger-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: payledger-keycloak
+    runtime: docker
+    plan: free
+    branch: dev
+    dockerfilePath: ./docker/keycloak/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/ready
+    envVars:
+      - key: KC_BOOTSTRAP_ADMIN_USERNAME
+        value: admin
+      - key: KC_BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true
+      - key: KC_HOSTNAME
+        sync: false
+
+  - type: web
+    name: payledger-user-kyc
+    runtime: docker
+    plan: free
+    branch: dev
+    dockerfilePath: ./user-kyc-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: KAFKA_ENABLED
+        value: "false"
+      - key: CACHE_TYPE
+        value: redis
+      - key: DB_HOST
+        fromDatabase:
+          name: payledger-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: payledger-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: payledger-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: payledger-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: payledger-db
+          property: password
+      - key: SPRING_DATA_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: payledger-redis
+          property: connectionString
+      - key: KEYCLOAK_SERVER_URL
+        sync: false
+      - key: KEYCLOAK_CUSTOMER_ISSUER
+        sync: false
+      - key: KEYCLOAK_STAFF_ISSUER
+        sync: false
+      - key: KEYCLOAK_ADMIN_CLIENT_ID
+        value: payledger-backend-admin
+      - key: KEYCLOAK_ADMIN_CLIENT_SECRET
+        value: payledger-backend-admin-dev-secret
+      - key: DASHBOARD_SERVICE_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGIN
+        sync: false
+      - key: MAIL_EXPOSE_TEST_OTP
+        value: "true"
+      - key: SMS_EXPOSE_TEST_OTP
+        value: "true"
+
+  - type: web
+    name: payledger-dashboard
+    runtime: docker
+    plan: free
+    branch: dev
+    dockerfilePath: ./dashboard-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: KAFKA_ENABLED
+        value: "false"
+      - key: CACHE_TYPE
+        value: redis
+      - key: DB_HOST
+        fromDatabase:
+          name: payledger-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: payledger-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: payledger-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: payledger-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: payledger-db
+          property: password
+      - key: SPRING_DATA_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: payledger-redis
+          property: connectionString
+      - key: KEYCLOAK_SERVER_URL
+        sync: false
+      - key: KEYCLOAK_CUSTOMER_ISSUER
+        sync: false
+      - key: KEYCLOAK_STAFF_ISSUER
+        sync: false
+      - key: KEYCLOAK_ADMIN_CLIENT_ID
+        value: payledger-backend-admin
+      - key: KEYCLOAK_ADMIN_CLIENT_SECRET
+        value: payledger-backend-admin-dev-secret
+      - key: USER_KYC_SERVICE_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGIN
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+
+  - type: web
+    name: payledger-api-gateway
+    runtime: docker
+    plan: free
+    branch: dev
+    dockerfilePath: ./api-gateway/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+      - key: SPRING_DATA_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: payledger-redis
+          property: connectionString
+      - key: USER_KYC_SERVICE_URI
+        sync: false
+      - key: DASHBOARD_SERVICE_URI
+        sync: false
+      - key: CORS_ALLOWED_ORIGIN
+        sync: false

@@ -131,12 +131,18 @@ CREATE TRIGGER trg_pin_lock_touch BEFORE UPDATE ON pin_lock
 -- ---------------------------------------------------------------------
 
 -- RBAC tables are read-only for the app: change them through migrations
-GRANT SELECT ON security_role, permission, role_permission TO payledger_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON revoked_token, pin_lock TO payledger_app;
-GRANT SELECT, INSERT ON login_attempt TO payledger_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA payledger TO payledger_app;
-GRANT SELECT ON security_role, permission, role_permission,
-                login_attempt, revoked_token, pin_lock TO payledger_readonly;
+DO $$
+BEGIN
+    EXECUTE 'GRANT SELECT ON security_role, permission, role_permission TO payledger_app';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON revoked_token, pin_lock TO payledger_app';
+    EXECUTE 'GRANT SELECT, INSERT ON login_attempt TO payledger_app';
+    EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA payledger TO payledger_app';
+    EXECUTE 'GRANT SELECT ON security_role, permission, role_permission,
+                    login_attempt, revoked_token, pin_lock TO payledger_readonly';
+EXCEPTION
+    WHEN insufficient_privilege OR undefined_object THEN
+        RAISE NOTICE 'Skipping V2 role grants: %', SQLERRM;
+END $$;
 
 -- ---------------------------------------------------------------------
 -- 6. Keycloak account linkage on app_user
