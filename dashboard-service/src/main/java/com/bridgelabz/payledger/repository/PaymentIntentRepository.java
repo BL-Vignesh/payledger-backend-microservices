@@ -1,6 +1,7 @@
 package com.bridgelabz.payledger.repository;
 
 import com.bridgelabz.payledger.entity.PaymentIntent;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -19,4 +20,6 @@ public interface PaymentIntentRepository extends JpaRepository<PaymentIntent, Lo
     Optional<PaymentIntent> findByIdempotencyKey(UUID idempotencyKey);
 
     List<PaymentIntent> findByUserIdOrderByCreatedAtDesc(Long userId);
+
+    List<PaymentIntent> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
 }

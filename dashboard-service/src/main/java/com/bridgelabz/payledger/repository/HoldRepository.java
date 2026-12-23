@@ -23,4 +23,22 @@ public interface HoldRepository extends JpaRepository<Hold, Long> {
             nativeQuery = true
     )
     Long sumActiveHeldAmountByAccountId(@Param("accountId") Long accountId, @Param("now") Instant now);
+
+    @Query(
+            value = """
+                    SELECT
+                        COUNT(*) AS activeCount,
+                        COALESCE(SUM(amount), 0) AS activeAmountPaise
+                    FROM payledger.hold
+                    WHERE status = 'ACTIVE'
+                      AND expires_at > :now
+                    """,
+            nativeQuery = true
+    )
+    ActiveHoldSummary summarizeActiveHolds(@Param("now") Instant now);
+
+    interface ActiveHoldSummary {
+        long getActiveCount();
+        long getActiveAmountPaise();
+    }
 }

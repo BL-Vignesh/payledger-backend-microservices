@@ -1,6 +1,7 @@
 package com.bridgelabz.payledger.repository;
 
 import com.bridgelabz.payledger.entity.Transfer;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,6 +22,8 @@ public interface TransferRepository extends JpaRepository<Transfer, Long> {
     Optional<Transfer> findByJournalId(Long journalId);
 
     List<Transfer> findByJournalIdIn(Collection<Long> journalIds);
+
+    List<Transfer> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
 
     @Query(
             value = """

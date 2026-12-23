@@ -192,4 +192,15 @@ public interface PostingRepository extends JpaRepository<Posting, Long> {
 
         Long getTotalCount();
     }
+
+    @Query(
+            value = """
+                    SELECT
+                        COALESCE(SUM(CASE WHEN direction = 'DEBIT' THEN amount ELSE 0 END), 0)
+                        - COALESCE(SUM(CASE WHEN direction = 'CREDIT' THEN amount ELSE 0 END), 0)
+                    FROM payledger.posting
+                    """,
+            nativeQuery = true
+    )
+    Long computeLedgerImbalancePaise();
 }

@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * Persistence operations for {@code payledger.fraud_case}.
  */
 public interface FraudCaseRepository extends JpaRepository<FraudCase, Long> {
+
+    long countByStatusIgnoreCase(String status);
 }

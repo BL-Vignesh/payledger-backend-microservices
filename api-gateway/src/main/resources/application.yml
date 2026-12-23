@@ -60,7 +60,7 @@ spring:
               uri: ${DASHBOARD_SERVICE_URI:lb://dashboard-service}
               order: 10
               predicates:
-                - Path=/api/v1/wallet,/api/v1/wallet/transactions,/api/v1/wallet/topup,/api/v1/wallet/pin,/api/v1/wallet/pin/**,/api/v1/payments/**,/api/v1/webhooks/razorpay,/api/v1/transfers/**,/api/v1/merchants,/api/v1/merchants/**,/api/v1/statements,/api/v1/statements/**,/api/v1/ledger/**
+                - Path=/api/v1/wallet,/api/v1/wallet/transactions,/api/v1/wallet/topup,/api/v1/wallet/pin,/api/v1/wallet/pin/**,/api/v1/payments/**,/api/v1/webhooks/razorpay,/api/v1/transfers/**,/api/v1/merchants,/api/v1/merchants/**,/api/v1/statements,/api/v1/statements/**,/api/v1/ledger/**,/api/v1/admin/transactions,/api/v1/admin/dashboard
 
             - id: dashboard-openapi
               uri: ${DASHBOARD_SERVICE_URI:lb://dashboard-service}

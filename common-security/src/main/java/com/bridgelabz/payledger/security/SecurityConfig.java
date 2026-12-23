@@ -151,6 +151,17 @@ public class SecurityConfig {
                                 AuthorityAuthorizationManager.hasAuthority(KeycloakRealm.REALM_CUSTOMER_AUTHORITY),
                                 AuthorityAuthorizationManager.hasRole("MERCHANT")
                         ))
+                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/transactions", "/api/v1/admin/dashboard").access(AuthorizationManagers.allOf(
+                                AuthorityAuthorizationManager.hasAuthority(KeycloakRealm.REALM_STAFF_AUTHORITY),
+                                AuthorityAuthorizationManager.hasAnyRole(
+                                        "PLATFORM_ADMIN",
+                                        "OPERATIONS_MAKER",
+                                        "OPERATIONS_CHECKER",
+                                        "COMPLIANCE_OFFICER",
+                                        "FINANCE_OFFICER",
+                                        "AUDITOR"
+                                )
+                        ))
                         .requestMatchers("/api/v1/admin/**").access(AuthorizationManagers.allOf(
                                 AuthorityAuthorizationManager.hasAuthority(KeycloakRealm.REALM_STAFF_AUTHORITY),
                                 AuthorityAuthorizationManager.hasRole("PLATFORM_ADMIN")
