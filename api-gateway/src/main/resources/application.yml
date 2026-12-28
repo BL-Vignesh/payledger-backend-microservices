@@ -46,7 +46,7 @@ spring:
               uri: ${USER_KYC_SERVICE_URI:lb://user-kyc-service}
               order: 0
               predicates:
-                - Path=/api/v1/auth/**,/api/v1/wallet/kyc,/api/v1/wallet/kyc/**,/api/v1/wallet/verification,/api/v1/wallet/verification/**,/api/v1/ops/kyc,/api/v1/ops/kyc/**,/api/v1/public/mail/**
+                - Path=/api/v1/auth/**,/api/v1/wallet/kyc,/api/v1/wallet/kyc/**,/api/v1/wallet/verification,/api/v1/wallet/verification/**,/api/v1/ops/kyc,/api/v1/ops/kyc/**,/api/v1/public/mail/**,/api/v1/admin/users,/api/v1/admin/users/**
 
             - id: user-kyc-openapi
               uri: ${USER_KYC_SERVICE_URI:lb://user-kyc-service}
@@ -60,8 +60,7 @@ spring:
               uri: ${DASHBOARD_SERVICE_URI:lb://dashboard-service}
               order: 10
               predicates:
-                - Path=/api/v1/wallet,/api/v1/wallet/transactions,/api/v1/wallet/topup,/api/v1/wallet/pin,/api/v1/wallet/pin/**,/api/v1/payments/**,/api/v1/webhooks/razorpay,/api/v1/transfers/**,/api/v1/merchants,/api/v1/merchants/**,/api/v1/statements,/api/v1/statements/**,/api/v1/ledger/**,/api/v1/admin/transactions,/api/v1/admin/dashboard
-                - Path=/api/v1/wallet,/api/v1/wallet/transactions,/api/v1/wallet/topup,/api/v1/wallet/pin,/api/v1/wallet/pin/**,/api/v1/payments/**,/api/v1/webhooks/razorpay,/api/v1/transfers/**,/api/v1/merchants,/api/v1/merchants/**,/api/v1/statements,/api/v1/statements/**,/api/v1/ledger/**,/api/v1/admin/transactions,/api/v1/admin/transactions/**
+                - Path=/api/v1/wallet,/api/v1/wallet/transactions,/api/v1/wallet/topup,/api/v1/wallet/pin,/api/v1/wallet/pin/**,/api/v1/payments/**,/api/v1/webhooks/razorpay,/api/v1/transfers/**,/api/v1/merchants,/api/v1/merchants/**,/api/v1/statements,/api/v1/statements/**,/api/v1/ledger/**,/api/v1/admin/dashboard,/api/v1/admin/transactions,/api/v1/admin/transactions/**
 
             - id: dashboard-openapi
               uri: ${DASHBOARD_SERVICE_URI:lb://dashboard-service}

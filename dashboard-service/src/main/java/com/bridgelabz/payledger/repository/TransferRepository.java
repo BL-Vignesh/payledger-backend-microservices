@@ -19,6 +19,8 @@ public interface TransferRepository extends JpaRepository<Transfer, Long> {
 
     Optional<Transfer> findByIdempotencyKey(UUID idempotencyKey);
 
+    Optional<Transfer> findByTransferNo(Long transferNo);
+
     Optional<Transfer> findByJournalId(Long journalId);
 
     List<Transfer> findByJournalIdIn(Collection<Long> journalIds);

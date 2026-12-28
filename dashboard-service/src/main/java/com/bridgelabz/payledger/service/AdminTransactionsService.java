@@ -1,22 +1,28 @@
 package com.bridgelabz.payledger.service;
 
 import com.bridgelabz.payledger.dto.AdminTransactionsResponse;
+import com.bridgelabz.payledger.dto.AdminTransactionsResponse.AdminTransactionDetailResponse;
 import com.bridgelabz.payledger.dto.AdminTransactionsResponse.AdminTransactionItemResponse;
+import com.bridgelabz.payledger.dto.AdminTransactionsResponse.AdminTransactionStepResponse;
 import com.bridgelabz.payledger.entity.Account;
 import com.bridgelabz.payledger.entity.JournalEntry;
 import com.bridgelabz.payledger.entity.PaymentIntent;
 import com.bridgelabz.payledger.entity.Posting;
+import com.bridgelabz.payledger.entity.SagaStepLog;
 import com.bridgelabz.payledger.entity.Transfer;
 import com.bridgelabz.payledger.repository.AccountRepository;
 import com.bridgelabz.payledger.repository.JournalEntryRepository;
 import com.bridgelabz.payledger.repository.PaymentIntentRepository;
 import com.bridgelabz.payledger.repository.PostingRepository;
+import com.bridgelabz.payledger.repository.SagaStepLogRepository;
 import com.bridgelabz.payledger.repository.TransferRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -45,19 +51,22 @@ public class AdminTransactionsService {
     private final JournalEntryRepository journalEntryRepository;
     private final PostingRepository postingRepository;
     private final AccountRepository accountRepository;
+    private final SagaStepLogRepository sagaStepLogRepository;
 
     public AdminTransactionsService(
             TransferRepository transferRepository,
             PaymentIntentRepository paymentIntentRepository,
             JournalEntryRepository journalEntryRepository,
             PostingRepository postingRepository,
-            AccountRepository accountRepository
+            AccountRepository accountRepository,
+            SagaStepLogRepository sagaStepLogRepository
     ) {
         this.transferRepository = transferRepository;
         this.paymentIntentRepository = paymentIntentRepository;
         this.journalEntryRepository = journalEntryRepository;
         this.postingRepository = postingRepository;
         this.accountRepository = accountRepository;
+        this.sagaStepLogRepository = sagaStepLogRepository;
     }
 
     @Transactional(readOnly = true)
@@ -173,6 +182,143 @@ public class AdminTransactionsService {
                 totalElements,
                 totalPages
         );
+    }
+
+    @Transactional(readOnly = true)
+    public AdminTransactionDetailResponse getTransactionDetail(String rawId) {
+        if (!StringUtils.hasText(rawId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Transaction ID is required");
+        }
+        String trimmed = rawId.trim().toUpperCase(Locale.ROOT);
+
+        Transfer transfer = null;
+        if (trimmed.startsWith("TXN") && !trimmed.startsWith("TXN-")) {
+            Long txnNo = parseLongOrNull(trimmed.substring(3));
+            if (txnNo != null) {
+                transfer = transferRepository.findByTransferNo(txnNo).orElse(null);
+            }
+        } else if (trimmed.startsWith("TR-")) {
+            Long trId = parseLongOrNull(trimmed.substring(3));
+            if (trId != null) {
+                transfer = transferRepository.findById(trId).orElse(null);
+            }
+        }
+
+        if (transfer != null) {
+            return buildTransferDetail(transfer);
+        }
+
+        if (trimmed.startsWith("PI-")) {
+            Long piId = parseLongOrNull(trimmed.substring(3));
+            if (piId != null) {
+                PaymentIntent pi = paymentIntentRepository.findById(piId)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found: " + rawId));
+                return buildPaymentIntentDetail(pi);
+            }
+        }
+
+        if (trimmed.startsWith("TXN-")) {
+            Long jeId = parseLongOrNull(trimmed.substring(4));
+            if (jeId != null) {
+                JournalEntry je = journalEntryRepository.findById(jeId)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found: " + rawId));
+                return buildJournalDetail(je);
+            }
+        }
+
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found: " + rawId);
+    }
+
+    private AdminTransactionDetailResponse buildTransferDetail(Transfer t) {
+        Map<Long, Account> accounts = new HashMap<>();
+        accountRepository.findAllById(List.of(t.getFromAccountId(), t.getToAccountId()))
+                .forEach(a -> accounts.put(a.getId(), a));
+        String journalCode = t.getJournalId() != null
+                ? journalEntryRepository.findById(t.getJournalId()).map(TransactionViewMapper::formatJournalCode).orElse(null)
+                : null;
+        List<AdminTransactionStepResponse> steps = sagaStepLogRepository.findByTransferIdOrderByIdAsc(t.getId()).stream()
+                .map(s -> new AdminTransactionStepResponse(s.getStep(), s.getOutcome(), s.getDetail(), s.getAt()))
+                .toList();
+        String txId = t.getTransferNo() != null ? "TXN" + t.getTransferNo() : "TR-" + t.getId();
+        return new AdminTransactionDetailResponse(
+                txId,
+                t.getType(),
+                t.getStatus(),
+                resolveAccountName(accounts, t.getFromAccountId()),
+                resolveAccountName(accounts, t.getToAccountId()),
+                t.getAmount() != null ? t.getAmount() : 0L,
+                t.getFee() != null ? t.getFee() : 0L,
+                "INR",
+                t.getNote(),
+                t.getIdempotencyKey() != null ? t.getIdempotencyKey().toString() : null,
+                null,
+                t.getFraudScore(),
+                t.getFailReason(),
+                journalCode,
+                t.getCreatedAt(),
+                steps
+        );
+    }
+
+    private AdminTransactionDetailResponse buildPaymentIntentDetail(PaymentIntent pi) {
+        Account wallet = accountRepository.findById(pi.getWalletAccountId()).orElse(null);
+        String toName = wallet != null && StringUtils.hasText(wallet.getName()) ? wallet.getName() : "Wallet #" + pi.getWalletAccountId();
+        JournalEntry je = pi.getJournalId() != null ? journalEntryRepository.findById(pi.getJournalId()).orElse(null) : null;
+        String journalCode = je != null ? TransactionViewMapper.formatJournalCode(je) : null;
+        String txId = je != null ? "TXN-" + je.getId() : "PI-" + pi.getId();
+        return new AdminTransactionDetailResponse(
+                txId,
+                "TOPUP",
+                mapPaymentIntentStatus(pi.getStatus()),
+                "Gateway",
+                toName,
+                pi.getAmount() != null ? pi.getAmount() : 0L,
+                0L,
+                pi.getCurrency() != null ? pi.getCurrency().trim() : "INR",
+                null,
+                pi.getIdempotencyKey() != null ? pi.getIdempotencyKey().toString() : null,
+                pi.getGatewayPaymentId(),
+                null,
+                pi.getFailureReason(),
+                journalCode,
+                pi.getCreatedAt(),
+                List.of()
+        );
+    }
+
+    private AdminTransactionDetailResponse buildJournalDetail(JournalEntry je) {
+        List<Posting> postings = postingRepository.findByJournalIdOrderByIdAsc(je.getId());
+        Set<Long> acctIds = new HashSet<>();
+        postings.forEach(p -> acctIds.add(p.getAccountId()));
+        Map<Long, Account> accounts = new HashMap<>();
+        accountRepository.findAllById(acctIds).forEach(a -> accounts.put(a.getId(), a));
+        AdminTransactionItemResponse mapped = mapStandaloneJournal(je, postings, accounts);
+        return new AdminTransactionDetailResponse(
+                mapped.id(),
+                mapped.type(),
+                mapped.status(),
+                mapped.fromName(),
+                mapped.toName(),
+                mapped.amountPaise(),
+                mapped.feePaise(),
+                mapped.currency(),
+                je.getMemo(),
+                null,
+                null,
+                null,
+                mapped.failureReason(),
+                mapped.journalNumber(),
+                mapped.createdAt(),
+                List.of()
+        );
+    }
+
+    private static Long parseLongOrNull(String raw) {
+        try {
+            return Long.parseLong(raw.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private AdminTransactionItemResponse mapTransfer(
