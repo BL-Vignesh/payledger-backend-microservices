@@ -7,6 +7,9 @@ public record AdminDashboardResponse(
         long holdsCount,
         long holdsAmountPaise,
         long openFraudCasesCount,
-        long ledgerImbalancePaise
+        long ledgerImbalancePaise,
+        long pendingKycCount,
+        long openReconExceptionsCount,
+        long pendingAdjustmentsCount
 ) {
 }

@@ -12,6 +12,7 @@ import com.bridgelabz.payledger.repository.PaymentIntentRepository;
 import com.bridgelabz.payledger.repository.PostingRepository;
 import com.bridgelabz.payledger.repository.TransferRepository;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,7 @@ public class AdminOperationsService {
     private final HoldRepository holdRepository;
     private final FraudCaseRepository fraudCaseRepository;
     private final PostingRepository postingRepository;
+    private final JdbcClient jdbcClient;
 
     public AdminOperationsService(
             TransferRepository transferRepository,
@@ -46,7 +48,8 @@ public class AdminOperationsService {
             AccountRepository accountRepository,
             HoldRepository holdRepository,
             FraudCaseRepository fraudCaseRepository,
-            PostingRepository postingRepository
+            PostingRepository postingRepository,
+            JdbcClient jdbcClient
     ) {
         this.transferRepository = transferRepository;
         this.paymentIntentRepository = paymentIntentRepository;
@@ -54,6 +57,7 @@ public class AdminOperationsService {
         this.holdRepository = holdRepository;
         this.fraudCaseRepository = fraudCaseRepository;
         this.postingRepository = postingRepository;
+        this.jdbcClient = jdbcClient;
     }
 
     @Transactional(readOnly = true)
@@ -92,11 +96,35 @@ public class AdminOperationsService {
         long openFraudCasesCount = fraudCaseRepository.countByStatusIgnoreCase("OPEN");
         Long imbalance = postingRepository.computeLedgerImbalancePaise();
 
+        long pendingKycCount = jdbcClient.sql("""
+                SELECT COUNT(*) FROM payledger.kyc_submission
+                WHERE upper(status) IN ('SUBMITTED', 'UNDER_REVIEW', 'RECOMMENDED')
+                """)
+                .query(Long.class)
+                .single();
+
+        long openReconExceptionsCount = jdbcClient.sql("""
+                SELECT COUNT(*) FROM payledger.recon_exception
+                WHERE upper(status) = 'OPEN'
+                """)
+                .query(Long.class)
+                .single();
+
+        long pendingAdjustmentsCount = jdbcClient.sql("""
+                SELECT COUNT(*) FROM payledger.adjustment
+                WHERE upper(status) = 'PENDING'
+                """)
+                .query(Long.class)
+                .single();
+
         return new AdminDashboardResponse(
                 holdsCount,
                 holdsAmountPaise,
                 openFraudCasesCount,
-                imbalance != null ? imbalance : 0L
+                imbalance != null ? imbalance : 0L,
+                pendingKycCount,
+                openReconExceptionsCount,
+                pendingAdjustmentsCount
         );
     }
 

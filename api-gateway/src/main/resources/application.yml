@@ -46,7 +46,7 @@ spring:
               uri: ${USER_KYC_SERVICE_URI:lb://user-kyc-service}
               order: 0
               predicates:
-                - Path=/api/v1/auth/**,/api/v1/wallet/kyc,/api/v1/wallet/kyc/**,/api/v1/wallet/verification,/api/v1/wallet/verification/**,/api/v1/ops/kyc,/api/v1/ops/kyc/**,/api/v1/public/mail/**
+                - Path=/api/v1/auth/**,/api/v1/wallet/kyc,/api/v1/wallet/kyc/**,/api/v1/wallet/verification,/api/v1/wallet/verification/**,/api/v1/ops/kyc,/api/v1/ops/kyc/**,/api/v1/public/mail/**,/api/v1/admin/users,/api/v1/admin/users/**
 
             - id: user-kyc-openapi
               uri: ${USER_KYC_SERVICE_URI:lb://user-kyc-service}
