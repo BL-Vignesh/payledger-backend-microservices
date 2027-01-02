@@ -73,6 +73,11 @@ public class Hold {
         this.closedAt = Instant.now();
     }
 
+    public void release() {
+        this.status = "RELEASED";
+        this.closedAt = Instant.now();
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
